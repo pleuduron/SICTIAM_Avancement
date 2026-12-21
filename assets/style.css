@@ -35,3 +35,45 @@
 .commune-insee{font-size:.58em;font-weight:500;letter-spacing:normal;white-space:nowrap}
 #communeMeta[hidden]{display:none}
 
+
+.commune-metrics > h3,
+#detailView .panel h3 {
+  color: var(--forest);
+  font-size: clamp(16px, 1.5vw, 19px);
+  font-weight: 650;
+  line-height: 1.3;
+}
+.commune-metrics > h3 { margin: 0 0 10px; }
+.commune-metrics { margin-bottom: 20px; }
+.commune-metrics .metric-card { display: flex; flex-direction: column; }
+.commune-metrics .metric-label { min-height: 2.6em; line-height: 1.3; }
+.commune-metrics .metric-value,
+.commune-metrics .metric-unavailable { margin-top: auto; }
+#detailView .notes-panel h3 { font-size: 15px; }
+@media (max-width: 700px) {
+  .commune-metrics { margin-bottom: 14px; }
+}
+
+/* Grille commune pour les métrés et les panneaux de la fiche. */
+#detailView { --detail-gap: 16px; }
+#detailView .commune-metrics { margin-bottom: var(--detail-gap); }
+#detailView .metric-grid,
+#detailView .workspace-grid,
+#detailView .right-column { gap: var(--detail-gap); }
+#detailView .armoire-panel { margin-top: 0; min-width: 0; }
+#detailView .armoire-panel .panel-head { flex-wrap: wrap; gap: 8px; }
+#detailView .armoire-panel th { white-space: normal; }
+#detailView .right-column { grid-template-columns: minmax(0, 1fr); }
+#detailView .map-wrap { height: clamp(330px, 42vh, 430px); }
+#detailView .metric-card .metric-unavailable { font-size: clamp(18px, 1.65vw, 23px); }
+#detailView .metric-card .metric-value,
+#detailView .metric-card .metric-unavailable { min-height: 1.4em; display: flex; align-items: baseline; }
+#detailView .metric-card .metric-unavailable { align-items: center; }
+@media (min-width: 1200px) {
+  #detailView .workspace-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #detailView .map-panel { grid-column: span 2; }
+}
+@media (max-width: 700px) {
+  #detailView { --detail-gap: 12px; }
+  #detailView .map-wrap { height: 330px; }
+}

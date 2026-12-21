@@ -22,24 +22,33 @@ const byCode=new Map(D.communes.map(c=>[c.code,c]));
 const metric=(c,category,kind)=>c.metrics[category]?.[kind]||null;
 function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 function badge(c){const b=node('span','badge '+c.status,STATUS[c.status]);if(['delivery','treatment'].includes(c.status))b.title='Données traitées disponibles ; clôture non confirmée';return b;}
-function filtered(){return D.communes.filter(c=>(state.filter==='all'||(state.filter==='planned')===(c.status==='planned'))&&normal(c.name+' '+c.code+' '+dossier(c)).includes(normal(state.search)));}
+function filtered() {
+  const query = normal(state.search);
+  return D.communes.filter(c => {
+    const treated = c.status === 'delivery' || c.status === 'treatment';
+    const matchesStatus = state.filter === 'all' ||
+      (state.filter === 'treated' && treated) ||
+      (state.filter === 'todo' && !treated);
+    return matchesStatus && normal(c.name + ' ' + c.code + ' ' + dossier(c)).includes(query);
+  });
+}
 function showView(view){state.view=view;$('detailView').hidden=view!=='detail';$('overviewView').hidden=view!=='overview';$('navDetail').classList.toggle('active',view==='detail');$('navOverview').classList.toggle('active',view==='overview');if(view==='overview')renderOverview();}
 function renderList(){const list=$('communeList');list.replaceChildren();const rows=filtered();$('communeCount').textContent=rows.length;if(!rows.length)list.append(node('p','empty-state','Aucune commune trouvée.'));for(const c of rows){const b=node('button','commune-item'+(state.code===c.code?' active':''));b.type='button';b.dataset.code=c.code;b.setAttribute('aria-pressed',String(state.code===c.code));b.setAttribute('aria-label',c.name+' ('+c.code+'), '+STATUS[c.status]);b.append(node('i','status-dot '+c.status));const text=node('span');text.append(node('strong','',c.name+' ('+c.code+')'),node('small','',STATUS[c.status]));b.append(text);list.append(b);}if(state.view==='overview')renderOverview();}
-function valueCard(id,m){const el=$(id);el.replaceChildren();if(m&&valid(m.m)){el.append(document.createTextNode(nf.format(m.m)),node('span','unit','mL'));if(m.partial){const a=node('span','partial','*');a.title='Métrage partiel : géométries vides ou invalides';el.append(a);}}else el.textContent='—';}
+function valueCard(id,m){const el=$(id);el.replaceChildren();if(m&&valid(m.m)){el.append(document.createTextNode(nf.format(m.m)),node('span','unit','mL'));}else el.textContent='—';}
 function dataRow(label,value){const row=node('div','source-row');row.append(node('span','source-label',label),node('strong','',value));return row;}
 function select(code,focusMap=false){const c=byCode.get(code);if(!c)return;state.code=code;state.arm='';showView('detail');renderList();$('communeName').replaceChildren(c.name+' ',node('span','commune-insee','('+c.code+')'));$('statusBadge').className='badge '+c.status;$('statusBadge').textContent=STATUS[c.status];$('statusBadge').title=['delivery','treatment'].includes(c.status)?'Données traitées disponibles ; clôture non confirmée':'';const number=dossier(c);$('communeMeta').hidden=!number;$('communeMeta').textContent=number?'N° dossier : '+number:'';
-const base=metric(c,'base','figurative'),done=metric(c,'treated','georef');valueCard('baseValue',base);valueCard('treatedValue',done);const caution=$('metricCaution');caution.replaceChildren();if(base?.partial||done?.partial)caution.append(node('strong','','* Métrés partiels. '));caution.append(document.createTextNode('Reste à lever : à valider.'));
+const base=metric(c,'base','figurative'),done=metric(c,'treated','georef');valueCard('baseValue',base);valueCard('treatedValue',done);const caution=$('metricCaution');caution.replaceChildren();if(valid(done?.m))caution.append(node('span','','Calculé à partir du total relevé et traité disponible. '));if(base?.partial||done?.partial)caution.append(node('span','','Certains tronçons ne peuvent pas être mesurés.'));caution.hidden=!caution.textContent;
 const details=$('sourceCards');details.replaceChildren();
 const pending=metric(c,'pending','all'),all=metric(c,'treated','all');
-if(valid(all?.m))details.append(dataRow('Câbles traités · tous types',metre(all.m)+(all.partial?' *':'')));
-if(valid(pending?.m))details.append(dataRow('Câbles à traiter · tous types',metre(pending.m)+(pending.partial?' *':'')));
+if(valid(all?.m))details.append(dataRow('Total des câbles traités (tous types)',metre(all.m)+(all.partial?' (mesure incomplète)':'')));
+if(valid(pending?.m))details.append(dataRow('Total des câbles à traiter (tous types)',metre(pending.m)+(pending.partial?' (mesure incomplète)':'')));
 if(c.schedule)details.append(dataRow('Programmation',c.schedule));
 if(!details.children.length)details.append(dataRow('Câbles traités','—'));
 $('armoireCount').textContent=c.armoires.length?nf.format(c.armoires.length):'—';
 $('pendingCount').textContent=c.pending_armoires.length?nf.format(c.pending_armoires.length):'—';
 const notes=$('communeNotes');notes.replaceChildren();
 if(c.status==='review')notes.append(node('p','note-warning','Périmètre du traitement à vérifier.'));
-if((all?.partial||pending?.partial)&&!(base?.partial||done?.partial))notes.append(node('p','note-warning','* Métrés partiels.'));
+if((all?.partial||pending?.partial)&&!(base?.partial||done?.partial))notes.append(node('p','note-warning','Certains câbles ne peuvent pas être mesurés.'));
 if(!c.base_available)notes.append(node('p','','Métrage de référence non disponible.'));
 $('notesPanel').hidden=!notes.children.length;
 const sel=$('armoireSelect');sel.replaceChildren(new Option('Toutes les armoires',''));const arms=[...new Set([...c.armoires,...c.armoire_metrics.map(a=>a.name)])].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));for(const a of arms)sel.append(new Option(a,a));sel.disabled=!arms.length;renderArmoire();highlightMap(focusMap);$('liveStatus').textContent='Fiche de '+c.name+' affichée.';try{history.replaceState(null,'','#commune='+code);}catch{} }

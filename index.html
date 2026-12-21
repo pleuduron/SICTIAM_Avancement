@@ -17,7 +17,7 @@
   <div class="sidebar-nav"><button id="navDetail" class="nav-btn active" type="button">Par commune</button><button id="navOverview" class="nav-btn" type="button">Vue d’ensemble</button></div>
   <div class="sidebar-heading"><span>COMMUNES</span><span id="communeCount" class="count">28</span></div>
   <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input id="search" type="search" placeholder="Rechercher une commune" aria-label="Rechercher une commune"></label>
-  <div class="list-filters" aria-label="Filtrer les communes"><button data-filter="all" class="active" type="button" aria-pressed="true">Toutes</button><button data-filter="data" type="button" aria-pressed="false">Avec données</button><button data-filter="planned" type="button" aria-pressed="false">À traiter</button></div>
+  <div class="list-filters" aria-label="Filtrer les communes"><button data-filter="all" class="active" type="button" aria-pressed="true">Toutes</button><button data-filter="treated" type="button" aria-pressed="false">Terminées</button><button data-filter="todo" type="button" aria-pressed="false">À traiter</button></div>
   <div id="communeList" class="commune-list" aria-label="Liste des communes"></div>
 </aside>
 <div class="app-shell">
@@ -32,17 +32,21 @@
     </section>
     <section id="detailView" aria-label="Fiche de la commune">
       <div class="commune-heading"><div><div class="title-line"><h2 id="communeName">Sélectionnez une commune</h2><span id="statusBadge" class="badge"></span></div><p id="communeMeta" class="muted"></p></div><button id="exportCommune" class="quiet-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>Exporter la fiche</button></div>
-      <div class="metric-grid" aria-label="Métrés de la commune">
-        <article class="metric-card"><div class="metric-label">Référence souterraine client</div><div id="baseValue" class="metric-value">—</div></article>
-        <article class="metric-card accent"><div class="metric-label">Souterrain géoréférencé traité</div><div id="treatedValue" class="metric-value">—</div></article>
+      <section class="commune-metrics" aria-labelledby="metricsTitle">
+        <h3 id="metricsTitle">Métrés de la commune</h3>
+        <div class="metric-grid">
+        <article class="metric-card"><div class="metric-label">Réseau souterrain sur les plans du client</div><div id="baseValue" class="metric-value">—</div></article>
+        <article class="metric-card accent"><div class="metric-label">Réseau souterrain relevé et traité</div><div id="treatedValue" class="metric-value">—</div></article>
         <article class="metric-card pending-card"><div class="metric-label">Reste à lever</div><div class="metric-unavailable">À confirmer</div></article>
       </div>
       <div id="metricCaution" class="compact-note"></div>
+      </section>
       <div class="workspace-grid">
         <section class="panel map-panel" aria-labelledby="mapTitle"><div class="panel-head"><div><h3 id="mapTitle">Localisation</h3></div><span class="neutral-tag">Alpes-Maritimes</span></div><div class="map-toolbar"><button id="mapGeneral" class="map-action" type="button">Vue générale</button><button id="mapFocus" class="map-action" type="button">Centrer sur la commune</button><div class="zoom-controls"><button id="zoomIn" type="button" aria-label="Zoom avant">+</button><button id="zoomOut" type="button" aria-label="Zoom arrière">−</button></div></div><div id="mapWrap" class="map-wrap"><svg id="communeMap" viewBox="0 0 1200 1000" role="group" aria-label="Carte interactive des communes des Alpes-Maritimes"><g id="mapPaths"></g></svg><div id="mapLabel" class="map-label"></div><span class="map-north" aria-hidden="true">N<span>↑</span></span></div><div class="map-legend"><span><i class="legend-dot delivery"></i>Traité</span><span><i class="legend-dot review"></i>En cours</span><span><i class="legend-dot planned"></i>À traiter</span></div></section>
-        <div class="right-column"><section class="panel source-panel"><div class="panel-head"><h3>Détail de la commune</h3></div><div class="processing-strip"><div><strong id="armoireCount">—</strong><span>Armoires identifiées</span></div><div><strong id="pendingCount">—</strong><span>Armoires à traiter</span></div></div><div id="sourceCards" class="source-cards"></div></section><section id="notesPanel" class="panel notes-panel" hidden><h3>Points à vérifier</h3><div id="communeNotes"></div></section></div>
+        <div class="right-column"><section class="panel source-panel"><div class="panel-head"><h3>Armoires et programmation</h3></div><div class="processing-strip"><div><strong id="armoireCount">—</strong><span>Armoires identifiées</span></div><div><strong id="pendingCount">—</strong><span>Armoires à traiter</span></div></div><div id="sourceCards" class="source-cards"></div></section>
+          <section class="panel armoire-panel"><div class="panel-head"><div><h3>Consultation par armoire</h3></div><label class="select-label">Armoire<select id="armoireSelect" aria-label="Filtrer les données par armoire"><option value="">Toutes les armoires</option></select></label></div><div id="armoireEmpty" class="empty-state" hidden>Aucune information traitée par armoire n’est disponible pour cette commune.</div><div id="armoireTableWrap" class="table-wrap"><table><thead><tr><th>Armoire</th><th class="numeric">Câbles mesurables</th><th class="numeric">Longueur sans doublons</th></tr></thead><tbody id="armoireBody"></tbody></table></div><p class="table-note">Les longueurs sont calculées par armoire. Leur somme peut compter deux fois une portion partagée ; elle n’est pas utilisée comme total communal.</p></section>
+          <section id="notesPanel" class="panel notes-panel" hidden><h3>Points à vérifier</h3><div id="communeNotes"></div></section></div>
       </div>
-      <section class="panel armoire-panel"><div class="panel-head"><div><h3>Consultation par armoire</h3></div><label class="select-label">Armoire<select id="armoireSelect" aria-label="Filtrer les données par armoire"><option value="">Toutes les armoires</option></select></label></div><div id="armoireEmpty" class="empty-state" hidden>Aucune information traitée par armoire n’est disponible pour cette commune.</div><div id="armoireTableWrap" class="table-wrap"><table><thead><tr><th>Armoire</th><th class="numeric">Entités câble exploitables</th><th class="numeric">Linéaire câble unique</th></tr></thead><tbody id="armoireBody"></tbody></table></div><p class="table-note">Les longueurs sont calculées par armoire. Leur somme peut compter deux fois une portion partagée ; elle n’est pas utilisée comme total communal.</p></section>
     </section>
     <section id="overviewView" aria-label="Vue d’ensemble des communes" hidden><div class="commune-heading"><div><h2>Toutes les communes</h2></div><button id="exportAll" class="quiet-btn" type="button">Exporter le tableau</button></div><section class="panel"><div class="table-wrap overview-table"><table><thead><tr><th>Commune</th><th>N° dossier</th><th>État</th><th class="numeric">Référence souterraine</th><th class="numeric">Géoréférencé traité</th><th class="numeric">Armoires</th><th>Fiche</th></tr></thead><tbody id="overviewBody"></tbody></table></div><p class="table-note">Les cellules « — » indiquent une donnée non disponible. Un métrage signalé comme partiel ne constitue pas un total validé.</p></section></section>
     <footer><span>SICTIAM · Suivi des réseaux d’éclairage public</span></footer>
@@ -51,3 +55,4 @@
 <div id="liveStatus" class="sr-only" role="status" aria-live="polite"></div>
 </body>
 </html>
+
