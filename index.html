@@ -13,7 +13,7 @@
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
 <aside class="sidebar" aria-label="Navigation des communes">
-  <a class="brand" href="#" aria-label="SICTIAM, vue d’ensemble"><span class="brand-mark" aria-hidden="true">S</span><span>SICTIAM<small>Suivi des réseaux</small></span></a>
+  <a class="brand" href="#" aria-label="SICTIAM, vue d’ensemble"><span>SICTIAM<small>Suivi des réseaux</small></span></a>
   <div class="sidebar-nav"><button id="navDetail" class="nav-btn active" type="button">Par commune</button><button id="navOverview" class="nav-btn" type="button">Vue d’ensemble</button></div>
   <div class="sidebar-heading"><span>COMMUNES</span><span id="communeCount" class="count">28</span></div>
   <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5"/></svg><input id="search" type="search" placeholder="Rechercher une commune" aria-label="Rechercher une commune"></label>
@@ -21,7 +21,7 @@
   <div id="communeList" class="commune-list" aria-label="Liste des communes"></div>
 </aside>
 <div class="app-shell">
-  <header class="topbar"><div><span class="eyebrow">ÉCLAIRAGE PUBLIC · ALPES-MARITIMES</span><h1>Avancement des communes</h1></div><div class="topbar-meta"><span id="snapshotLabel">Chargement des données…</span></div></header>
+  <header class="topbar"><div><span class="eyebrow">ÉCLAIRAGE PUBLIC · ALPES-MARITIMES</span><h1>SICTIAM</h1><p>Suivi des relevés et du traitement par commune</p></div><div class="topbar-meta"><span id="snapshotLabel">Chargement des données…</span></div></header>
   <main id="main" tabindex="-1">
     <div id="loadError" class="notice warning" hidden>Les données ne sont pas disponibles. Vérifiez que le dossier assets est conservé à côté de cette page.</div>
     <section class="portfolio-stats" aria-label="Synthèse du portefeuille">
@@ -32,12 +32,13 @@
     </section>
     <section id="detailView" aria-label="Fiche de la commune">
       <div class="commune-heading"><div><div class="title-line"><h2 id="communeName">Sélectionnez une commune</h2><span id="statusBadge" class="badge"></span></div><p id="communeMeta" class="muted"></p></div><button id="exportCommune" class="quiet-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/></svg>Exporter la fiche</button></div>
-      <section class="commune-metrics" aria-labelledby="metricsTitle">
-        <h3 id="metricsTitle">Métrés de la commune</h3>
-        <div class="metric-grid">
+      <section class="panel commune-metrics" aria-labelledby="metricsTitle">
+        <h3 id="metricsTitle">Avancement du relevé</h3>
+        <div class="progress-layout"><div id="progressRing" class="progress-ring"><span id="progressText">À valider</span></div><div class="metric-grid">
         <article class="metric-card"><div class="metric-label">Réseau souterrain sur les plans du client</div><div id="baseValue" class="metric-value">—</div></article>
         <article class="metric-card accent"><div class="metric-label">Réseau souterrain relevé et traité</div><div id="treatedValue" class="metric-value">—</div></article>
-        <article class="metric-card pending-card"><div class="metric-label">Reste à lever</div><div class="metric-unavailable">À confirmer</div></article>
+        <article class="metric-card pending-card"><div class="metric-label">Reste à lever</div><div id="remainingValue" class="metric-value">—</div></article>
+      </div>
       </div>
       <div id="metricCaution" class="compact-note"></div>
       </section>
