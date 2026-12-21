@@ -1,0 +1,21 @@
+# Sources professionnelles et fichiers locaux : ne pas ajouter au dépôt web.
+*.gpkg
+*.gpkg-*
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.qgz
+*.qgs
+*.qgd
+*.zip
+*.xlsx
+*.xls
+*.csv
+.env
+.env.*
+__pycache__/
+.DS_Store
+Thumbs.db
+*.log
