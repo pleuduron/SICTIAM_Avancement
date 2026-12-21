@@ -91,7 +91,7 @@ function renderDaily(commune) {
     button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-pressed', 'false');
     const fill = node('span', 'daily-fill');
-    fill.style.setProperty('--bar-height', (100 * row.m / peak) + '%');
+    fill.style.setProperty('--bar-height', (119 * row.m / peak) + 'px');
     const tick = node('span', 'daily-tick', label.slice(0, 5));
     button.append(fill, tick);
     button.addEventListener('click', () => selectDay(row, label, button));

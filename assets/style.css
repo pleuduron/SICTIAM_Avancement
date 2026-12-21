@@ -114,3 +114,10 @@
 .daily-detail { margin: 11px 0 0; padding: 9px 12px; background: #e8f2ea; border-radius: 8px; font-size: 13px; font-weight: 600; }
 @media (max-width: 1100px) { #detailView .workspace-grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 500px) { #detailView .progress-layout { grid-template-columns: minmax(0,1fr); } }
+
+#detailView .workspace-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+#detailView .daily-panel { margin-top: 0; min-width: 0; }
+#detailView .daily-fill { display: block; height: var(--bar-height); }
+#detailView .daily-chart { background: repeating-linear-gradient(to top,transparent 0 29px,#e6eee8 29px 30px); border-bottom: 1px solid var(--border); }
+#detailView .detail-left { min-width: 0; }
+@media (max-width: 1100px) { #detailView .workspace-grid { grid-template-columns: minmax(0, 1fr); } }
