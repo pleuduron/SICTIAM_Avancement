@@ -61,10 +61,6 @@ $('progressText').textContent = progress
   : 'Sans donnée';
 $('progressRing').setAttribute('aria-label', progress ? 'Avancement '+$('progressText').textContent : 'Données insuffisantes pour calculer l’avancement');
 $('progressRing').setAttribute('role','img');
-const caution = $('metricCaution');
-caution.textContent = progress
-  ? 'Avancement calculé sur le linéaire souterrain de référence du client.' + (base?.partial || done?.partial ? ' Certains tronçons ne peuvent pas être mesurés.' : '')
-  : 'Données insuffisantes pour calculer le pourcentage.';
 const details=$('sourceCards');details.replaceChildren();
 const pending=metric(c,'pending','all'),all=metric(c,'treated','all');
 if(valid(all?.m))details.append(dataRow('Total des câbles traités (tous types)',metre(all.m)+(all.partial?' (mesure incomplète)':'')));
@@ -90,13 +86,13 @@ function renderDaily(commune) {
   detail.hidden = !rows.length;
   const total = rows.reduce((sum, row) => sum + row.m, 0);
   $('dailyCoverage').textContent = rows.length
-    ? metre(total) + ' associés à une date' + (undated ? ' · ' + metre(undated) + ' sans date fiable' : '')
-    : 'Aucune journée de relevé identifiable.' + (undated ? ' Linéaire sans date fiable : ' + metre(undated) + '.' : '');
+    ? metre(total) + ' datés' + (undated ? ' · ' + metre(undated) + ' sans date' : '')
+    : undated ? metre(undated) + ' sans date' : 'Aucune donnée';
   if (!rows.length) return;
   const peak = Math.max(...rows.map(row => row.m));
   const selectDay = (row, label, button) => {
     chart.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-    detail.textContent = label + ' · ' + metre(row.m) + ' de câble relevé';
+    detail.textContent = label + ' · ' + metre(row.m);
   };
   for (const [index, row] of rows.entries()) {
     const label = datefmt.format(new Date(row.date + 'T12:00:00'));
