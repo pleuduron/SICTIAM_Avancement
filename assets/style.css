@@ -31,3 +31,7 @@
 .map-legend{padding-bottom:14px}
 .notes-panel h3{margin-bottom:8px}
 .dossier-cell{font-variant-numeric:tabular-nums}
+
+.commune-insee{font-size:.58em;font-weight:500;letter-spacing:normal;white-space:nowrap}
+#communeMeta[hidden]{display:none}
+

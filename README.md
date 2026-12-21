@@ -1,12 +1,8 @@
 # SICTIAM — Avancement des communes
 
-Première version du tableau de bord SICTIAM (dépôt source privé). Interface en français, 28 communes, fiche par commune et carte administrative interactive.
+Première version du tableau de bord privé SICTIAM. Interface en français, 28 communes, fiche par commune et carte administrative interactive.
 
 ## Consulter la page
-
-**Version publique :** https://sictiam-avancement.deluxeniche33.chatgpt.site
-
-Accessible sans connexion via ChatGPT Sites. Le dépôt GitHub reste privé.
 
 Ouvrir `index.html` dans un navigateur. Aucun serveur ni connexion au réseau de l’entreprise n’est nécessaire. Conserver le dossier `assets` à côté du fichier HTML.
 
@@ -33,14 +29,6 @@ Ouvrir ensuite `http://127.0.0.1:8765`.
 
 Uniquement le code de la page, les agrégats et les contours administratifs simplifiés issus de `06_Communes`. Aucun shapefile, GeoPackage, projet QGIS, tracé de réseau, identité de technicien ou chemin du serveur n’est inclus.
 
-Le dépôt doit rester privé. La version publique est hébergée sur ChatGPT Sites, indépendamment de GitHub Pages.
-
-## Mise à jour de la publication
-
-1. Vérifier les fichiers web `index.html` et `assets/` dans la branche `main`.
-2. Après validation, synchroniser ces quatre fichiers avec le Site SICTIAM Avancement (répertoire statique `dist/`), puis publier une nouvelle version.
-3. Vérifier le lien public et les données affichées. Les commits GitHub seuls ne déclenchent pas de mise à jour automatique du Site.
-
-Les agrégats présents dans `assets/data.js` sont téléchargeables par les visiteurs de la page publique. Ne pas ajouter de données internes sensibles au paquet web.
+Le dépôt doit rester privé. Aucun hébergement ni publication publique n’est configuré par cette version.
 
 L’export des données est effectué localement à partir du projet de suivi. Le script d’export et les fichiers sources restent dans REPOSITORIO, en dehors du dépôt web.

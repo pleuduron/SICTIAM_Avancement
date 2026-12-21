@@ -7,7 +7,16 @@ const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}),datefmt=new In
 const normal=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const valid=v=>typeof v==='number'&&Number.isFinite(v);
 const metre=m=>valid(m)?nf.format(m)+' mL':'—';
-const dossier=c=>{const raw=String(c.dossier??c.dossier_id??'').replace(/[^0-9]/g,'');return /^06\d{5}$/.test(raw)?raw.replace(/^(..)(..)(...)$/,'$1-$2-$3'):'';};
+const dossiersByInsee = {
+  '06007':'06260222', '06023':'06260739', '06049':'06260737',
+  '06050':'06260738', '06070':'06260573', '06090':'06260178',
+  '06099':'06260574', '06101':'06260066', '06106':'06251059',
+  '06150':'06260011'
+};
+const dossier=c=>{
+  const raw=String(c.dossier || c.dossier_id || dossiersByInsee[c.code] || '').replace(/[^0-9]/g,'');
+  return /^06\d{5,6}$/.test(raw)?raw.replace(/^(..)(..)(.{3,4})$/,'$1-$2-$3'):'';
+};
 const state={code:null,filter:'all',search:'',view:'detail',arm:''};
 const byCode=new Map(D.communes.map(c=>[c.code,c]));
 const metric=(c,category,kind)=>c.metrics[category]?.[kind]||null;
@@ -15,10 +24,10 @@ function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.classNa
 function badge(c){const b=node('span','badge '+c.status,STATUS[c.status]);if(['delivery','treatment'].includes(c.status))b.title='Données traitées disponibles ; clôture non confirmée';return b;}
 function filtered(){return D.communes.filter(c=>(state.filter==='all'||(state.filter==='planned')===(c.status==='planned'))&&normal(c.name+' '+c.code+' '+dossier(c)).includes(normal(state.search)));}
 function showView(view){state.view=view;$('detailView').hidden=view!=='detail';$('overviewView').hidden=view!=='overview';$('navDetail').classList.toggle('active',view==='detail');$('navOverview').classList.toggle('active',view==='overview');if(view==='overview')renderOverview();}
-function renderList(){const list=$('communeList');list.replaceChildren();const rows=filtered();$('communeCount').textContent=rows.length;if(!rows.length)list.append(node('p','empty-state','Aucune commune trouvée.'));for(const c of rows){const b=node('button','commune-item'+(state.code===c.code?' active':''));b.type='button';b.dataset.code=c.code;b.setAttribute('aria-pressed',String(state.code===c.code));b.setAttribute('aria-label',c.name+', '+STATUS[c.status]);b.append(node('i','status-dot '+c.status));const text=node('span');text.append(node('strong','',c.name),node('small','',(dossier(c)?dossier(c)+' · ':'')+STATUS[c.status]));b.append(text);list.append(b);}if(state.view==='overview')renderOverview();}
+function renderList(){const list=$('communeList');list.replaceChildren();const rows=filtered();$('communeCount').textContent=rows.length;if(!rows.length)list.append(node('p','empty-state','Aucune commune trouvée.'));for(const c of rows){const b=node('button','commune-item'+(state.code===c.code?' active':''));b.type='button';b.dataset.code=c.code;b.setAttribute('aria-pressed',String(state.code===c.code));b.setAttribute('aria-label',c.name+' ('+c.code+'), '+STATUS[c.status]);b.append(node('i','status-dot '+c.status));const text=node('span');text.append(node('strong','',c.name+' ('+c.code+')'),node('small','',STATUS[c.status]));b.append(text);list.append(b);}if(state.view==='overview')renderOverview();}
 function valueCard(id,m){const el=$(id);el.replaceChildren();if(m&&valid(m.m)){el.append(document.createTextNode(nf.format(m.m)),node('span','unit','mL'));if(m.partial){const a=node('span','partial','*');a.title='Métrage partiel : géométries vides ou invalides';el.append(a);}}else el.textContent='—';}
 function dataRow(label,value){const row=node('div','source-row');row.append(node('span','source-label',label),node('strong','',value));return row;}
-function select(code,focusMap=false){const c=byCode.get(code);if(!c)return;state.code=code;state.arm='';showView('detail');renderList();$('communeName').textContent=c.name;$('statusBadge').className='badge '+c.status;$('statusBadge').textContent=STATUS[c.status];$('statusBadge').title=['delivery','treatment'].includes(c.status)?'Données traitées disponibles ; clôture non confirmée':'';$('communeMeta').textContent='N° dossier : '+(dossier(c)||'—');
+function select(code,focusMap=false){const c=byCode.get(code);if(!c)return;state.code=code;state.arm='';showView('detail');renderList();$('communeName').replaceChildren(c.name+' ',node('span','commune-insee','('+c.code+')'));$('statusBadge').className='badge '+c.status;$('statusBadge').textContent=STATUS[c.status];$('statusBadge').title=['delivery','treatment'].includes(c.status)?'Données traitées disponibles ; clôture non confirmée':'';const number=dossier(c);$('communeMeta').hidden=!number;$('communeMeta').textContent=number?'N° dossier : '+number:'';
 const base=metric(c,'base','figurative'),done=metric(c,'treated','georef');valueCard('baseValue',base);valueCard('treatedValue',done);const caution=$('metricCaution');caution.replaceChildren();if(base?.partial||done?.partial)caution.append(node('strong','','* Métrés partiels. '));caution.append(document.createTextNode('Reste à lever : à valider.'));
 const details=$('sourceCards');details.replaceChildren();
 const pending=metric(c,'pending','all'),all=metric(c,'treated','all');
@@ -56,3 +65,4 @@ $('communeList').addEventListener('click',e=>{const b=e.target.closest('button[d
 $('statTotal').textContent=D.communes.length;$('statData').textContent=D.communes.filter(c=>['delivery','treatment'].includes(c.status)).length;$('statDelivery').textContent=D.communes.filter(c=>['pending','review'].includes(c.status)).length;$('statPlanned').textContent=D.communes.filter(c=>c.status==='planned').length;$('snapshotLabel').textContent='Mise à jour : '+datefmt.format(new Date(D.snapshot_at));
 buildMap();const hash=/commune=(\d{5})/.exec(location.hash);select(hash&&byCode.has(hash[1])?hash[1]:'06099',false);
 })();
+
