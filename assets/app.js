@@ -22,7 +22,7 @@ const dossier=c=>{
   const raw=String(c.dossier || c.dossier_id || dossiersByInsee[c.code] || '').replace(/[^0-9]/g,'');
   return /^06\d{5,6}$/.test(raw)?raw.replace(/^(..)(..)(.{3,4})$/,'$1-$2-$3'):'';
 };
-const state={code:null,filter:'all',search:'',view:'detail',arm:''};
+const state={code:null,filter:'all',search:'',view:'detail'};
 const byCode=new Map(D.communes.map(c=>[c.code,c]));
 const metric=(c,category,kind)=>c.metrics[category]?.[kind]||null;
 function node(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
@@ -41,7 +41,7 @@ function showView(view){state.view=view;$('detailView').hidden=view!=='detail';$
 function renderList(){const list=$('communeList');list.replaceChildren();const rows=filtered();$('communeCount').textContent=rows.length;if(!rows.length)list.append(node('p','empty-state','Aucune commune trouvée.'));for(const c of rows){const b=node('button','commune-item'+(state.code===c.code?' active':''));b.type='button';b.dataset.code=c.code;b.setAttribute('aria-pressed',String(state.code===c.code));b.setAttribute('aria-label',c.name+' ('+c.code+'), '+STATUS[displayStatus(c)]);b.append(node('i','status-dot '+displayStatus(c)));const text=node('span');text.append(node('strong','',c.name+' ('+c.code+')'),node('small','',STATUS[displayStatus(c)]));b.append(text);list.append(b);}if(state.view==='overview')renderOverview();}
 function valueCard(id,m){const el=$(id);el.replaceChildren();if(m&&valid(m.m)){el.append(document.createTextNode(nf.format(m.m)),node('span','unit','mL'));}else el.textContent='—';}
 function dataRow(label,value){const row=node('div','source-row');row.append(node('span','source-label',label),node('strong','',value));return row;}
-function select(code,focusMap=false){const c=byCode.get(code);if(!c)return;state.code=code;state.arm='';showView('detail');renderList();$('communeName').replaceChildren(c.name+' ',node('span','commune-insee','('+c.code+')'));$('statusBadge').className='badge '+displayStatus(c);$('statusBadge').textContent=STATUS[displayStatus(c)];$('statusBadge').title=['delivery','treatment'].includes(displayStatus(c))?'Données traitées disponibles ; clôture non confirmée':'';const number=dossier(c);$('communeMeta').hidden=!number;$('communeMeta').textContent=number?'N° dossier : '+number:'';
+function select(code,focusMap=false){const c=byCode.get(code);if(!c)return;state.code=code;showView('detail');renderList();$('communeName').replaceChildren(c.name+' ',node('span','commune-insee','('+c.code+')'));$('statusBadge').className='badge '+displayStatus(c);$('statusBadge').textContent=STATUS[displayStatus(c)];$('statusBadge').title=['delivery','treatment'].includes(displayStatus(c))?'Données traitées disponibles ; clôture non confirmée':'';const number=dossier(c);$('communeMeta').hidden=!number;$('communeMeta').textContent=number?'N° dossier : '+number:'';
 const base=metric(c,'base','figurative'),done=metric(c,'treated','georef');valueCard('baseValue',base);valueCard('treatedValue',done);
 $('remainingValue').textContent=valid(c.remaining_m)?metre(c.remaining_m):'À confirmer';
 const hasProgress=valid(c.progress_pct)&&c.progress_pct>=0&&c.progress_pct<=100;
@@ -63,8 +63,43 @@ if(c.status==='review')notes.append(node('p','note-warning','Périmètre du trai
 if((all?.partial||pending?.partial)&&!(base?.partial||done?.partial))notes.append(node('p','note-warning','Certains câbles ne peuvent pas être mesurés.'));
 if(!c.base_available)notes.append(node('p','','Métrage de référence non disponible.'));
 $('notesPanel').hidden=!notes.children.length;
-const sel=$('armoireSelect');sel.replaceChildren(new Option('Toutes les armoires',''));const arms=[...new Set([...c.armoires,...c.armoire_metrics.map(a=>a.name)])].sort((a,b)=>a.localeCompare(b,'fr',{numeric:true}));for(const a of arms)sel.append(new Option(a,a));sel.disabled=!arms.length;renderArmoire();highlightMap(focusMap);$('liveStatus').textContent='Fiche de '+c.name+' affichée.';try{history.replaceState(null,'','#commune='+code);}catch{} }
-function renderArmoire(){const c=byCode.get(state.code),rows=c.armoire_metrics.filter(a=>!state.arm||a.name===state.arm),body=$('armoireBody');body.replaceChildren();$('armoireEmpty').hidden=rows.length>0;$('armoireTableWrap').hidden=!rows.length;for(const a of rows){const tr=node('tr');tr.append(node('td','',a.name),node('td','numeric',nf.format(a.features)),node('td','numeric',metre(a.cable_m)));body.append(tr);} }
+renderDaily(c);highlightMap(focusMap);$('liveStatus').textContent='Fiche de '+c.name+' affichée.';try{history.replaceState(null,'','#commune='+code);}catch{} }
+
+function renderDaily(commune) {
+  const chart = $('dailyChart');
+  const detail = $('dailyDetail');
+  const rows = commune.daily_survey || [];
+  const undated = commune.undated_survey_m || 0;
+  chart.replaceChildren();
+  chart.hidden = !rows.length;
+  detail.hidden = !rows.length;
+  const total = rows.reduce((sum, row) => sum + row.m, 0);
+  $('dailyCoverage').textContent = rows.length
+    ? metre(total) + ' associés à une date' + (undated ? ' · ' + metre(undated) + ' sans date fiable' : '')
+    : 'Aucune journée de relevé identifiable.' + (undated ? ' Linéaire sans date fiable : ' + metre(undated) + '.' : '');
+  if (!rows.length) return;
+  const peak = Math.max(...rows.map(row => row.m));
+  const selectDay = (row, label, button) => {
+    chart.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    detail.textContent = label + ' · ' + metre(row.m) + ' de câble relevé';
+  };
+  for (const [index, row] of rows.entries()) {
+    const label = datefmt.format(new Date(row.date + 'T12:00:00'));
+    const button = node('button', 'daily-bar');
+    button.type = 'button';
+    button.title = label + ' · ' + metre(row.m);
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', 'false');
+    const fill = node('span', 'daily-fill');
+    fill.style.setProperty('--bar-height', (100 * row.m / peak) + '%');
+    const tick = node('span', 'daily-tick', label.slice(0, 5));
+    button.append(fill, tick);
+    button.addEventListener('click', () => selectDay(row, label, button));
+    chart.append(button);
+    if (index === rows.length - 1) selectDay(row, label, button);
+  }
+  chart.scrollLeft = chart.scrollWidth;
+}
 function renderOverview(){const body=$('overviewBody');body.replaceChildren();for(const c of filtered()){const tr=node('tr'),name=node('td','name-cell');name.textContent=c.name;const status=node('td');status.append(badge(c));const b=metric(c,'base','figurative'),t=metric(c,'treated','georef');tr.append(name,node('td','dossier-cell',dossier(c)||'—'),status,node('td','numeric',metre(b?.m)+(b?.partial?' *':'')),node('td','numeric',metre(t?.m)+(t?.partial?' *':'')),node('td','numeric',c.armoires.length?nf.format(c.armoires.length):'—'));const action=node('td'),button=node('button','table-open','Consulter');button.type='button';button.dataset.code=c.code;button.setAttribute('aria-label','Consulter '+c.name);action.append(button);tr.append(action);body.append(tr);}if(!body.children.length){const tr=node('tr'),td=node('td','empty-state','Aucune commune ne correspond au filtre.');td.colSpan=7;tr.append(td);body.append(tr);}}
 // Fond administratif vectoriel local : aucune requête de tuile ni géométrie de réseau.
 const svg=$('communeMap'),paths=$('mapPaths'),NS='http://www.w3.org/2000/svg',projected=new Map(),W=1200,H=1000;let allBox,view,drag=null,wasDrag=false;
@@ -82,8 +117,7 @@ $('mapGeneral').addEventListener('click',()=>setView({...allBox}));$('mapFocus')
 function csvCell(value){let text=String(value??'');if(/^[=+@\-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}
 function download(rows,name){const header=['INSEE','Commune','Numero_dossier','Etat','Reference_souterrain_figuratif_m','Reference_partielle','Souterrain_georeference_traite_m','Traite_partiel','Cables_traites_tous_types_m','A_traiter_tous_types_m','Armoires_identifiees','Reste_a_lever_m','Programmation'];const out=[header,...rows.map(c=>{const b=metric(c,'base','figurative'),t=metric(c,'treated','georef');return [c.code,c.name,dossier(c),STATUS[displayStatus(c)],b?.m,b?.partial?'Oui':'Non',t?.m,t?.partial?'Oui':'Non',metric(c,'treated','all')?.m,metric(c,'pending','all')?.m,c.armoires.join(', '),null,c.schedule];})].map(row=>row.map(csvCell).join(';')).join('\r\n');const blob=new Blob(['\ufeff'+out],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('exportCommune').addEventListener('click',()=>download([byCode.get(state.code)],'SICTIAM_'+state.code+'.csv'));$('exportAll').addEventListener('click',()=>download(filtered(),'SICTIAM_communes.csv'));
-$('communeList').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(b)select(b.dataset.code,true);});$('overviewBody').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(b){select(b.dataset.code,true);$('detailView').scrollIntoView({block:'start'});}});$('search').addEventListener('input',e=>{state.search=e.target.value;renderList();});document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{state.filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderList();}));$('armoireSelect').addEventListener('change',e=>{state.arm=e.target.value;renderArmoire();});$('navDetail').addEventListener('click',()=>showView('detail'));$('navOverview').addEventListener('click',()=>showView('overview'));document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();showView('overview');});
+$('communeList').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(b)select(b.dataset.code,true);});$('overviewBody').addEventListener('click',e=>{const b=e.target.closest('button[data-code]');if(b){select(b.dataset.code,true);$('detailView').scrollIntoView({block:'start'});}});$('search').addEventListener('input',e=>{state.search=e.target.value;renderList();});document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{state.filter=b.dataset.filter;document.querySelectorAll('[data-filter]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});renderList();}));$('navDetail').addEventListener('click',()=>showView('detail'));$('navOverview').addEventListener('click',()=>showView('overview'));document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();showView('overview');});
 $('statTotal').textContent=D.communes.length;$('statData').textContent=D.communes.filter(c=>['delivery','treatment'].includes(displayStatus(c))).length;$('statDelivery').textContent=D.communes.filter(c=>displayStatus(c)==='pending').length;$('statPlanned').textContent=D.communes.filter(c=>c.status==='planned').length;$('snapshotLabel').textContent='Mise à jour : '+datefmt.format(new Date(D.snapshot_at));
 buildMap();const hash=/commune=(\d{5})/.exec(location.hash);select(hash&&byCode.has(hash[1])?hash[1]:'06099',false);
 })();
-

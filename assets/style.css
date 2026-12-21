@@ -95,3 +95,22 @@
   .progress-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .progress-ring { width: 125px; }
 }
+
+#detailView .commune-metrics { margin: 0; }
+#detailView .workspace-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: start; }
+#detailView .map-panel { grid-column: auto; }
+#detailView .map-wrap { height: clamp(245px,33vh,340px); }
+#detailView .progress-layout { grid-template-columns: minmax(85px,120px) minmax(0,1fr); gap: 16px; }
+#detailView .progress-ring > span { font-size: 15px; }
+.daily-panel { margin-top: 16px; }
+.daily-content { padding: 0 clamp(16px,2vw,24px) 18px; }
+.daily-content .muted { font-size: 13px; margin: 0 0 14px; }
+.daily-chart { display: flex; gap: 7px; overflow-x: auto; padding: 5px 3px 4px; }
+.daily-chart[hidden] { display: none; }
+.daily-bar { flex: 1 0 36px; max-width: 62px; height: 154px; position: relative; border: 0; background: transparent; padding: 0; }
+.daily-fill { position: absolute; bottom: 23px; left: 18%; width: 64%; height: calc(var(--bar-height) * .8); min-height: 2px; background: #4a9d75; border-radius: 4px 4px 0 0; }
+.daily-bar[aria-pressed="true"] .daily-fill, .daily-bar:hover .daily-fill { background: #154e37; }
+.daily-tick { position: absolute; bottom: 0; inset-inline: 0; font-size: 11px; color: var(--muted); }
+.daily-detail { margin: 11px 0 0; padding: 9px 12px; background: #e8f2ea; border-radius: 8px; font-size: 13px; font-weight: 600; }
+@media (max-width: 1100px) { #detailView .workspace-grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 500px) { #detailView .progress-layout { grid-template-columns: minmax(0,1fr); } }
